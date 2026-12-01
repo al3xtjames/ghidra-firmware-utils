@@ -121,18 +121,7 @@ public class UEFIHelper extends GhidraScript {
 	private void defineData(Address address, DataType dataType, String name,
 			String comment) throws Exception {
 		// Remove any existing data or instructions that would overlap with this definition.
-		for (int i = 0; i < dataType.getLength(); i++) {
-			Address currentAddress = address.add(i);
-			Data existingData = getDataAt(currentAddress);
-			if (existingData != null) {
-				removeData(existingData);
-			} else {
-				Instruction existingInstruction = getInstructionAt(currentAddress);
-				if (existingInstruction != null) {
-					removeInstruction(existingInstruction);
-				}
-			}
-		}
+		clearListing(address, address.add(dataType.getLength() - 1));
 
 		// Apply the data type definition and create a label.
 		createData(address, dataType);
@@ -169,6 +158,16 @@ public class UEFIHelper extends GhidraScript {
 						(sourceNode instanceof ClangVariableToken ||
 						sourceNode instanceof ClangFieldToken)) {
 						Address globalAddress = destination.getRepresentative().getAddress();
+
+						// A store through a pointer the decompiler resolved to a constant can
+						// look like an assignment to a global outside the image, or in its
+						// headers (e.g. a field of IMAGE_DOS_HEADER when the image base is 0).
+						MemoryBlock globalBlock = getMemoryBlock(globalAddress);
+						if (globalBlock == null ||
+							globalBlock.getName().equals(PeLoader.HEADERS) ||
+							globalBlock.getName().equals(TELoader.HEADERS)) {
+							continue;
+						}
 
 						// Retrieve the source data type.
 						DataType sourceDataType = null;
