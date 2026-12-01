@@ -170,6 +170,16 @@ public class UEFIHelper extends GhidraScript {
 						sourceNode instanceof ClangFieldToken)) {
 						Address globalAddress = destination.getRepresentative().getAddress();
 
+						// A store through a pointer the decompiler resolved to a constant can
+						// look like an assignment to a global outside the image, or in its
+						// headers (e.g. a field of IMAGE_DOS_HEADER when the image base is 0).
+						MemoryBlock globalBlock = getMemoryBlock(globalAddress);
+						if (globalBlock == null ||
+							globalBlock.getName().equals(PeLoader.HEADERS) ||
+							globalBlock.getName().equals(TELoader.HEADERS)) {
+							continue;
+						}
+
 						// Retrieve the source data type.
 						DataType sourceDataType = null;
 						if (sourceNode instanceof ClangVariableToken) {
