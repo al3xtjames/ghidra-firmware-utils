@@ -121,18 +121,7 @@ public class UEFIHelper extends GhidraScript {
 	private void defineData(Address address, DataType dataType, String name,
 			String comment) throws Exception {
 		// Remove any existing data or instructions that would overlap with this definition.
-		for (int i = 0; i < dataType.getLength(); i++) {
-			Address currentAddress = address.add(i);
-			Data existingData = getDataAt(currentAddress);
-			if (existingData != null) {
-				removeData(existingData);
-			} else {
-				Instruction existingInstruction = getInstructionAt(currentAddress);
-				if (existingInstruction != null) {
-					removeInstruction(existingInstruction);
-				}
-			}
-		}
+		clearListing(address, address.add(dataType.getLength() - 1));
 
 		// Apply the data type definition and create a label.
 		createData(address, dataType);
